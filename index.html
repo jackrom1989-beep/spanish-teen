@@ -796,6 +796,7 @@ function openSection(sec) {
 }
 
 /* ==========================================================================
+  /* ==========================================================================
    8. ЛОГИКА БЛОКА 4: РОЛЕВОЙ СИМУЛЯТОР ДИАЛОГОВ
    ========================================================================== */
 let currentScenarioKey = "peers";
@@ -816,14 +817,16 @@ function renderScenarioStep() {
   if (currentStepIdx >= sc.steps.length) {
     state.completedSections.b4 = true;
     saveState();
-    box.innerHTML += `<div class="msg msg-hint">🎉 <b>Диалог пройден!</b> Можешь выбрать другую ситуацию из списка сверху и отточить живое общение.</div>`;
+    box.innerHTML += '<div class="msg msg-hint">🎉 <b>Диалог пройден!</b> Можешь выбрать другую ситуацию из списка сверху и отточить живое общение.</div>';
     document.getElementById("chatGoalHint").textContent = "Сценарий завершён!";
     box.scrollTop = box.scrollHeight;
     return;
   }
 
   const step = sc.steps[currentStepIdx];
-  box.innerHTML += `<div class="msg msg-npc"><b>Собеседник:</b> \${step.npc}<span class="msg-meta" onclick="speakText('\({step.npc.replace(/'/g, "")}')" style="cursor:pointer; color:#2563eb;">🔊 Прослушать реплику</span></div>`; document.getElementById("chatGoalHint").textContent = `🎯 Твоя задача: \){step.goal}`;
+  const safeNpc = step.npc.replace(/'/g, "");
+  box.innerHTML += '<div class="msg msg-npc"><b>Собеседник:</b> ' + step.npc + '<span class="msg-meta" onclick="speakText(\'' + safeNpc + '\')" style="cursor:pointer; color:#2563eb;">🔊 Прослушать реплику</span></div>';
+  document.getElementById("chatGoalHint").textContent = "🎯 Твоя задача: " + step.goal;
   document.getElementById("chatInput").value = "";
   box.scrollTop = box.scrollHeight;
   speakText(step.npc);
@@ -838,7 +841,7 @@ function sendChatReply() {
   const step = sc.steps[currentStepIdx];
   const box = document.getElementById("chatBox");
 
-  box.innerHTML += `<div class="msg msg-user">\${userText}</div>`;
+  box.innerHTML += '<div class="msg msg-user">' + userText + '</div>';
 
   const normUser = normalize(userText);
   const matched = step.keywords.filter(kw => normUser.includes(normalize(kw)));
@@ -846,13 +849,13 @@ function sendChatReply() {
 
   let critique = "";
   if (/\btu\b|\btienes\b|\bpuedes\b|\bmira\b|\bjuegas\b/.test(normUser)) {
-    critique += `<br>⚠️ <i>Совет для Парагвая:</i> ребята в Асунсьоне говорят на <b>vos</b> (<i>vos, tenés, podés, jugás, mirá</i>) вместо <i>tú</i>.`;
+    critique += '<br>⚠️ <i>Совет для Парагвая:</i> ребята в Асунсьоне говорят на <b>vos</b> (<i>vos, tenés, podés, jugás, mirá</i>) вместо <i>tú</i>.';
   }
 
   if (score >= 50) {
     adjustStars("b4", true);
     saveState();
-        box.innerHTML += '<div class="msg msg-hint">✅ <b>Супер! Тебя поняли!</b><br>Как ещё говорят местные: <b>«' + step.sample + '»</b>' + critique + '</div>';
+    box.innerHTML += '<div class="msg msg-hint">✅ <b>Супер! Тебя поняли!</b><br>Как ещё говорят местные: <b>«' + step.sample + '»</b>' + critique + '</div>';
     currentStepIdx++;
     setTimeout(renderScenarioStep, 600);
   } else {
@@ -860,6 +863,7 @@ function sendChatReply() {
     saveState();
     box.innerHTML += '<div class="msg msg-hint">💡 <b>Попробуй сказать точнее:</b> не хватает ключевых слов.<br>Пример правильного ответа: <b>«' + step.sample + '»</b>' + critique + '</div>';
   }
+
   inp.value = "";
   box.scrollTop = box.scrollHeight;
 }
@@ -868,12 +872,12 @@ function showChatSample() {
   const sc = SCENARIOS[currentScenarioKey];
   if (currentStepIdx >= sc.steps.length) return;
   const sample = sc.steps[currentStepIdx].sample;
-  alert("Подсказка (как сказать):\n\n" + sample);
+  alert("💡 Подсказка (как сказать):\n\n" + sample);
   speakText(sample);
 }
 
 // Автозагрузка внешней базы words.json с GitHub на ПК и Honor
-fetch('words.json?v=' + Date.now())
+fetch("words.json?v=" + Date.now())
   .then(r => r.ok ? r.json() : [])
   .then(remoteWords => {
     if (Array.isArray(remoteWords) && remoteWords.length) {
@@ -894,10 +898,11 @@ fetch('words.json?v=' + Date.now())
       });
       if (added > 0) saveState();
     }
-  }).catch(() => {});
+  })
+  .catch(() => {});
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
 }
 
 updateGlobalUI();
@@ -905,4 +910,3 @@ openSection("grammar");
 </script>
 </body>
 </html>
-{
