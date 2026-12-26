@@ -678,6 +678,7 @@ let state = JSON.parse(localStorage.getItem(STORE_KEY)) || {
   stars: 0,
   vocab: INITIAL_VOCAB,
   completedSections: { grammar: false, b1: false, b2: false, b3: false, b4: false },
+  gramCompleted: {},
   gramProgress: { articles: 0, voseo: 0, prepositions: 0, endings: 0, ser_estar: 0, past: 0, future: 0, reflexive: 0 },
   vocabStats: {
     b1: { g1: { round: 1, idx: 0, ok: 0, total: 0 }, g2: { round: 1, idx: 0, ok: 0, total: 0 }, g3: { round: 1, idx: 0, ok: 0, total: 0 }, g4: { round: 1, idx: 0, ok: 0, total: 0 } },
