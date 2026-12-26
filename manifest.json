@@ -1,0 +1,16 @@
+{
+  "name": "Español PY — Teen & Roblox",
+  "short_name": "Español Teen",
+  "start_url": "/spanish-teen/",
+  "scope": "/spanish-teen/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "300x300",
+      "type": "image/png"
+    }
+  ]
+}
