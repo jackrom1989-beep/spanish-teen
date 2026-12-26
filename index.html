@@ -820,6 +820,15 @@ let gramAnswered = false;
 let gramOkCount = 0;
 let gramTotalCount = 0;
 
+function updateGrammarSelectMarks() {
+  if (!state.gramCompleted) state.gramCompleted = {};
+  const sel = document.getElementById("gramTopicSelect");
+  Array.from(sel.options).forEach(opt => {
+    const cleanText = opt.textContent.replace(/^✅\s*/, "");
+    opt.textContent = state.gramCompleted[opt.value] ? "✅ " + cleanText : cleanText;
+  });
+}
+
 function changeGrammarTopic() {
   gramOkCount = 0;
   gramTotalCount = 0;
@@ -827,6 +836,9 @@ function changeGrammarTopic() {
 }
 
 function loadGrammarQuestion() {
+  if (!state.gramCompleted) state.gramCompleted = {};
+  updateGrammarSelectMarks();
+
   const topic = document.getElementById("gramTopicSelect").value;
   document.getElementById("grammarTheory").innerHTML = GRAMMAR_THEORY[topic];
   const list = GRAMMAR_EXERCISES[topic];
@@ -858,13 +870,21 @@ function checkGrammar() {
   inp.disabled = true;
   document.getElementById("gramCheckBtn").classList.add("hidden");
 
+  if (!state.gramCompleted) state.gramCompleted = {};
+  const topic = document.getElementById("gramTopicSelect").value;
+  const isTopicDone = Boolean(state.completedSections.grammar || state.gramCompleted[topic]);
+
   const isOk = normalize(inp.value) === normalize(currentGramItem.es);
   gramTotalCount++;
   if (isOk) gramOkCount++;
-  adjustStars("grammar", isOk);
+
+  if (!isTopicDone) {
+    if (isOk) state.stars = (state.stars || 0) + 1;
+    else state.stars = Math.max(0, (state.stars || 0) - 1);
+  }
   saveState();
 
-  const starText = state.completedSections.grammar ? "" : (isOk ? " (+1 ⭐)" : " (-1 ⭐)");
+  const starText = isTopicDone ? "" : (isOk ? " (+1 ⭐)" : " (-1 ⭐)");
   const fb = document.getElementById("gramFeedback");
   fb.className = isOk ? "feedback ok" : "feedback err";
   document.getElementById("gramFbTitle").textContent = (isOk ? "✅ Верно!" : "❌ Ошибка") + starText;
@@ -873,23 +893,48 @@ function checkGrammar() {
 }
 
 function nextGrammar() {
-  const topic = document.getElementById("gramTopicSelect").value;
+  if (!state.gramCompleted) state.gramCompleted = {};
+  const sel = document.getElementById("gramTopicSelect");
+  const topic = sel.value;
   const list = GRAMMAR_EXERCISES[topic];
   state.gramProgress[topic] = (state.gramProgress[topic] || 0) + 1;
+
   if (state.gramProgress[topic] >= list.length) {
     state.gramProgress[topic] = 0;
     const acc = Math.round((gramOkCount / (gramTotalCount || 1)) * 100);
+
     if (acc >= 90) {
-      state.completedSections.grammar = true;
-      saveState();
-      alert("🎉 Отлично! Точность " + acc + "%. Раздел «0. Грамматика» завершён, открыт «1. Слух»!");
-      openSection("b1");
-      return;
+      state.gramCompleted[topic] = true;
+      updateGrammarSelectMarks();
+
+      const firstThreeDone = state.gramCompleted.articles && state.gramCompleted.voseo && state.gramCompleted.prepositions;
+
+      if (firstThreeDone && !state.completedSections.grammar) {
+        state.completedSections.grammar = true;
+        saveState();
+        alert("🎉 Супер! Первые 3 раздела грамматики пройдены с точностью ≥ 90%! Теперь открыт следующий раздел «1. Слух»!");
+        openSection("b1");
+        return;
+      } else if (!firstThreeDone) {
+        saveState();
+        const nextTopics = { articles: "voseo", voseo: "prepositions", prepositions: "articles" };
+        if (nextTopics[topic] && !state.gramCompleted[nextTopics[topic]]) {
+          sel.value = nextTopics[topic];
+        }
+        gramOkCount = 0;
+        gramTotalCount = 0;
+        alert("✅ Тема пройдена на " + acc + "%! Чтобы открыть «1. Слух», нужно сдать первые 3 темы грамматики (Артикли, Voseo, Предлоги). Переходим к следующей теме!");
+        loadGrammarQuestion();
+        return;
+      } else {
+        saveState();
+        alert("✅ Тема пройдена на " + acc + "%!");
+      }
     } else {
-      alert("Тема пройдена с точностью " + acc + "%, но для открытия следующего раздела нужно ≥ 90%. Пройди ещё раз!");
-      gramOkCount = 0;
-      gramTotalCount = 0;
+      alert("Тема пройдена с точностью " + acc + "%, но для зачёта нужно ≥ 90%. Пройди ещё раз!");
     }
+    gramOkCount = 0;
+    gramTotalCount = 0;
   }
   saveState();
   loadGrammarQuestion();
