@@ -765,12 +765,197 @@ function openSection(sec) {
     const idx = SECTION_ORDER.indexOf(sec);
     const prevNames = { grammar: "0. Грамматика", b1: "1. Слух", b2: "2. Память", b3: "3. Связки" };
     const prevSec = SECTION_ORDER[idx - 1];
-    alert(`🔒 Этот раздел пока закрыт!\nСначала заверши предыдущий раздел («\({prevNames[prevSec]}») с точностью ≥ 90\%.`); return; }  activeSection = sec; document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active")); document.getElementById("tab-" + sec).classList.add("active"); document.querySelectorAll(".view-sec").forEach(s => s.classList.add("hidden"));  const isDone = Boolean(state.completedSections[sec]);  if (sec === "grammar") { document.getElementById("sec-grammar").classList.remove("hidden"); updateBanner("grammar", isDone); document.getElementById("reviewNotice-grammar").classList.toggle("hidden", !isDone); loadGrammarQuestion(); } else if (sec === "b1" \vert{}\vert{} sec === "b2" \vert{}\vert{} sec === "b3") { document.getElementById("sec-vocab").classList.remove("hidden"); updateBanner("vocab", isDone); document.getElementById("reviewNotice-vocab").classList.toggle("hidden", !isDone); const titles = { b1: "Блок 1: Слух и ввод на испанском", b2: "Блок 2: Обратный перевод (Рус → Исп)", b3: "Блок 3: Сборка предложений и живых связок" }; document.getElementById("vocabBlockTitle").textContent = titles[sec]; loadVocabQuestion(); } else if (sec === "b4") { document.getElementById("sec-b4").classList.remove("hidden"); updateBanner("b4", isDone); startScenario(); } }  function updateBanner(target, isDone) { const banner = document.getElementById("banner-" + target); const label = document.getElementById("statusLabel-" + target); if (isDone) { banner.className = "section-banner banner-done"; label.textContent = "✅ РАЗДЕЛ ЗАВЕРШЁН"; } else { banner.className = "section-banner banner-open"; label.textContent = "🔓 РАЗДЕЛ ОТКРЫТ"; } }  /* ========================================================================== 6. ЛОГИКА РАЗДЕЛА 0: ГРАММАТИКА ========================================================================== */ let currentGramItem = null; let gramAnswered = false; let gramOkCount = 0; let gramTotalCount = 0;  function changeGrammarTopic() { gramOkCount = 0; gramTotalCount = 0; loadGrammarQuestion(); }  function loadGrammarQuestion() { const topic = document.getElementById("gramTopicSelect").value; document.getElementById("grammarTheory").innerHTML = GRAMMAR_THEORY[topic]; const list = GRAMMAR_EXERCISES[topic]; let idx = state.gramProgress[topic] \vert{}\vert{} 0; if (idx >= list.length) idx = 0;  currentGramItem = list[idx]; gramAnswered = false;  document.getElementById("gramPrompt").textContent = currentGramItem.prompt; document.getElementById("gramHint").textContent = "Напиши или продиктуй ответ на испанском без подсказок"; const inp = document.getElementById("gramInput"); inp.value = ""; inp.disabled = false; document.getElementById("gramCheckBtn").classList.remove("hidden"); document.getElementById("gramFeedback").className = "feedback";  const acc = gramTotalCount ? Math.round((gramOkCount / gramTotalCount) * 100) : 100; document.getElementById("gramProgressText").textContent = `Упражнение \){idx + 1}/\({list.length}`; document.getElementById("gramAccText").textContent = `Точность: \){acc}% (нужно ≥ 90%)`;
-  document.getElementById("gramProgressFill").style.width = `\({Math.round((idx / list.length) * 100)}\%`; }  function checkGrammar() { if (gramAnswered) return; const inp = document.getElementById("gramInput"); if (!inp.value.trim()) return; gramAnswered = true; inp.disabled = true; document.getElementById("gramCheckBtn").classList.add("hidden");  const isOk = normalize(inp.value) === normalize(currentGramItem.es); gramTotalCount++; if (isOk) gramOkCount++;  adjustStars("grammar", isOk); saveState();  const starText = state.completedSections.grammar ? "" : (isOk ? " (+1 ⭐)" : " (-1 ⭐)"); const fb = document.getElementById("gramFeedback"); fb.className = isOk ? "feedback ok" : "feedback err"; document.getElementById("gramFbTitle").textContent = (isOk ? "✅ Верно!" : "❌ Ошибка") + starText; document.getElementById("gramFbDetail").innerHTML = `Правильно: <b>\){currentGramItem.es}</b><br><i>\({currentGramItem.note}</i>`; speakText(currentGramItem.es); }  function nextGrammar() { const topic = document.getElementById("gramTopicSelect").value; const list = GRAMMAR_EXERCISES[topic]; state.gramProgress[topic] = (state.gramProgress[topic] \vert{}\vert{} 0) + 1;  if (state.gramProgress[topic] >= list.length) { state.gramProgress[topic] = 0; const acc = Math.round((gramOkCount / (gramTotalCount \vert{}\vert{} 1)) * 100); if (acc >= 90) { state.completedSections.grammar = true; saveState(); alert(`🎉 Отлично! Точность \){acc}%. Раздел «0. Грамматика» завершён, открыт «1. Слух»!`);
+       alert("🔒 Этот раздел пока закрыт!\nСначала заверши предыдущий раздел («" + prevNames[prevSec] + "») с точностью ≥ 90%.");
+    return;
+  }
+
+  activeSection = sec;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + sec).classList.add("active");
+  document.querySelectorAll(".view-sec").forEach(s => s.classList.add("hidden"));
+
+  const isDone = Boolean(state.completedSections[sec]);
+
+  if (sec === "grammar") {
+    document.getElementById("sec-grammar").classList.remove("hidden");
+    updateBanner("grammar", isDone);
+    document.getElementById("reviewNotice-grammar").classList.toggle("hidden", !isDone);
+    loadGrammarQuestion();
+  } else if (sec === "b1" || sec === "b2" || sec === "b3") {
+    document.getElementById("sec-vocab").classList.remove("hidden");
+    updateBanner("vocab", isDone);
+    document.getElementById("reviewNotice-vocab").classList.toggle("hidden", !isDone);
+    const titles = {
+      b1: "Блок 1: Слух и ввод на испанском",
+      b2: "Блок 2: Обратный перевод (Рус → Исп)",
+      b3: "Блок 3: Сборка предложений и живых связок"
+    };
+    document.getElementById("vocabBlockTitle").textContent = titles[sec];
+    loadVocabQuestion();
+  } else if (sec === "b4") {
+    document.getElementById("sec-b4").classList.remove("hidden");
+    updateBanner("b4", isDone);
+    startScenario();
+  }
+}
+
+function updateBanner(target, isDone) {
+  const banner = document.getElementById("banner-" + target);
+  const label = document.getElementById("statusLabel-" + target);
+  if (isDone) {
+    banner.className = "section-banner banner-done";
+    label.textContent = "✅ РАЗДЕЛ ЗАВЕРШЁН";
+  } else {
+    banner.className = "section-banner banner-open";
+    label.textContent = "🔓 РАЗДЕЛ ОТКРЫТ";
+  }
+}
+
+/* ==========================================================================
+   6. ЛОГИКА РАЗДЕЛА 0: ГРАММАТИКА
+   ========================================================================== */
+let currentGramItem = null;
+let gramAnswered = false;
+let gramOkCount = 0;
+let gramTotalCount = 0;
+
+function changeGrammarTopic() {
+  gramOkCount = 0;
+  gramTotalCount = 0;
+  loadGrammarQuestion();
+}
+
+function loadGrammarQuestion() {
+  const topic = document.getElementById("gramTopicSelect").value;
+  document.getElementById("grammarTheory").innerHTML = GRAMMAR_THEORY[topic];
+  const list = GRAMMAR_EXERCISES[topic];
+  let idx = state.gramProgress[topic] || 0;
+  if (idx >= list.length) idx = 0;
+
+  currentGramItem = list[idx];
+  gramAnswered = false;
+
+  document.getElementById("gramPrompt").textContent = currentGramItem.prompt;
+  document.getElementById("gramHint").textContent = "Напиши или продиктуй ответ на испанском без подсказок";
+  const inp = document.getElementById("gramInput");
+  inp.value = "";
+  inp.disabled = false;
+  document.getElementById("gramCheckBtn").classList.remove("hidden");
+  document.getElementById("gramFeedback").className = "feedback";
+
+  const acc = gramTotalCount ? Math.round((gramOkCount / gramTotalCount) * 100) : 100;
+  document.getElementById("gramProgressText").textContent = "Упражнение " + (idx + 1) + "/" + list.length;
+  document.getElementById("gramAccText").textContent = "Точность: " + acc + "% (нужно ≥ 90%)";
+  document.getElementById("gramProgressFill").style.width = Math.round((idx / list.length) * 100) + "%";
+}
+
+function checkGrammar() {
+  if (gramAnswered) return;
+  const inp = document.getElementById("gramInput");
+  if (!inp.value.trim()) return;
+  gramAnswered = true;
+  inp.disabled = true;
+  document.getElementById("gramCheckBtn").classList.add("hidden");
+
+  const isOk = normalize(inp.value) === normalize(currentGramItem.es);
+  gramTotalCount++;
+  if (isOk) gramOkCount++;
+  adjustStars("grammar", isOk);
+  saveState();
+
+  const starText = state.completedSections.grammar ? "" : (isOk ? " (+1 ⭐)" : " (-1 ⭐)");
+  const fb = document.getElementById("gramFeedback");
+  fb.className = isOk ? "feedback ok" : "feedback err";
+  document.getElementById("gramFbTitle").textContent = (isOk ? "✅ Верно!" : "❌ Ошибка") + starText;
+  document.getElementById("gramFbDetail").innerHTML = "Правильно: <b>" + currentGramItem.es + "</b><br><i>" + currentGramItem.note + "</i>";
+  speakText(currentGramItem.es);
+}
+
+function nextGrammar() {
+  const topic = document.getElementById("gramTopicSelect").value;
+  const list = GRAMMAR_EXERCISES[topic];
+  state.gramProgress[topic] = (state.gramProgress[topic] || 0) + 1;
+  if (state.gramProgress[topic] >= list.length) {
+    state.gramProgress[topic] = 0;
+    const acc = Math.round((gramOkCount / (gramTotalCount || 1)) * 100);
+    if (acc >= 90) {
+      state.completedSections.grammar = true;
+      saveState();
+      alert("🎉 Отлично! Точность " + acc + "%. Раздел «0. Грамматика» завершён, открыт «1. Слух»!");
       openSection("b1");
       return;
     } else {
-      alert(`Тема пройдена с точностью \({acc}\%, но для открытия следующего раздела нужно ≥ 90\%. Пройди ещё раз!`); gramOkCount = 0; gramTotalCount = 0; } } saveState(); loadGrammarQuestion(); }  /* ========================================================================== 7. ЛОГИКА БЛОКОВ 1, 2, 3 (ЗВЁЗДЫ + 2 КРУГА >= 90\% + ПОВТОР ЧЕРЕЗ 10 СЛОВ) ========================================================================== */ let currentVocabItem = null; let vocabAnswered = false; let repeatQueue = [];  function getPoolForCurrentBlock() { const grp = document.getElementById("groupSelect").value; const byGroup = state.vocab.filter(w => w.group === grp); if (activeSection === "b3") { const phrases = byGroup.filter(w => w.type === "phrase"); return phrases.length ? phrases : byGroup; } return byGroup; }  function changeVocabGroup() { repeatQueue = []; loadVocabQuestion(); }  function loadVocabQuestion() { const grp = document.getElementById("groupSelect").value; const st = state.vocabStats[activeSection][grp]; const pool = getPoolForCurrentBlock(); if (!pool.length) return;  let fromQueue = false; if (repeatQueue.length > 0) { repeatQueue.forEach(q => q.countdown--); const readyIdx = repeatQueue.findIndex(q => q.countdown <= 0); if (readyIdx !== -1) { currentVocabItem = repeatQueue.splice(readyIdx, 1)[0].item; fromQueue = true; } }  if (!fromQueue) { if (st.idx >= pool.length) st.idx = 0; currentVocabItem = pool[st.idx]; }  vocabAnswered = false; document.getElementById("repeatQueueBadge").classList.toggle("hidden", !fromQueue); document.getElementById("retypeBox").classList.add("hidden"); document.getElementById("vocabFeedback").className = "feedback";  const inp = document.getElementById("vocabInput"); inp.value = ""; inp.disabled = false; document.getElementById("vocabCheckBtn").classList.remove("hidden");  if (activeSection === "b1") { document.getElementById("vocabModeLabel").textContent = "Этап 1: Слушай и пиши на испанском"; document.getElementById("vocabPrompt").textContent = currentVocabItem.es; document.getElementById("vocabSub").textContent = `Перевод: \){currentVocabItem.ru} (\({currentVocabItem.note \vert{}\vert{} ""})`; document.getElementById("vocabAudioBtn").classList.remove("hidden"); setTimeout(() => speakText(currentVocabItem.es), 250); } else if (activeSection === "b2") { document.getElementById("vocabModeLabel").textContent = "Этап 2: Вспомни и напиши по-испански"; document.getElementById("vocabPrompt").textContent = currentVocabItem.ru; document.getElementById("vocabSub").textContent = currentVocabItem.note ? `Подсказка: \){currentVocabItem.note}` : "";
+      alert("Тема пройдена с точностью " + acc + "%, но для открытия следующего раздела нужно ≥ 90%. Пройди ещё раз!");
+      gramOkCount = 0;
+      gramTotalCount = 0;
+    }
+  }
+  saveState();
+  loadGrammarQuestion();
+}
+
+/* ==========================================================================
+   7. ЛОГИКА БЛОКОВ 1, 2, 3 (ЗВЁЗДЫ + 2 КРУГА >= 90% + ПОВТОР ЧЕРЕЗ 10 СЛОВ)
+   ========================================================================== */
+let currentVocabItem = null;
+let vocabAnswered = false;
+let repeatQueue = [];
+
+function getPoolForCurrentBlock() {
+  const grp = document.getElementById("groupSelect").value;
+  const byGroup = state.vocab.filter(w => w.group === grp);
+  if (activeSection === "b3") {
+    const phrases = byGroup.filter(w => w.type === "phrase");
+    return phrases.length ? phrases : byGroup;
+  }
+  return byGroup;
+}
+
+function changeVocabGroup() {
+  repeatQueue = [];
+  loadVocabQuestion();
+}
+
+function loadVocabQuestion() {
+  const grp = document.getElementById("groupSelect").value;
+  const st = state.vocabStats[activeSection][grp];
+  const pool = getPoolForCurrentBlock();
+  if (!pool.length) return;
+
+  let fromQueue = false;
+  if (repeatQueue.length > 0) {
+    repeatQueue.forEach(q => q.countdown--);
+    const readyIdx = repeatQueue.findIndex(q => q.countdown <= 0);
+    if (readyIdx !== -1) {
+      currentVocabItem = repeatQueue.splice(readyIdx, 1)[0].item;
+      fromQueue = true;
+    }
+  }
+
+  if (!fromQueue) {
+    if (st.idx >= pool.length) st.idx = 0;
+    currentVocabItem = pool[st.idx];
+  }
+
+  vocabAnswered = false;
+  document.getElementById("repeatQueueBadge").classList.toggle("hidden", !fromQueue);
+  document.getElementById("retypeBox").classList.add("hidden");
+  document.getElementById("vocabFeedback").className = "feedback";
+  const inp = document.getElementById("vocabInput");
+  inp.value = "";
+  inp.disabled = false;
+  document.getElementById("vocabCheckBtn").classList.remove("hidden");
+
+  if (activeSection === "b1") {
+    document.getElementById("vocabModeLabel").textContent = "Этап 1: Слушай и пиши на испанском";
+    document.getElementById("vocabPrompt").textContent = currentVocabItem.es;
+    document.getElementById("vocabSub").textContent = "Перевод: " + currentVocabItem.ru + " (" + (currentVocabItem.note || "") + ")";
+    document.getElementById("vocabAudioBtn").classList.remove("hidden");
+    setTimeout(() => speakText(currentVocabItem.es), 250);
+  } else if (activeSection === "b2") {
+    document.getElementById("vocabModeLabel").textContent = "Этап 2: Вспомни и напиши по-испански";
+    document.getElementById("vocabPrompt").textContent = currentVocabItem.ru;
+    document.getElementById("vocabSub").textContent = currentVocabItem.note ? "Подсказка: " + currentVocabItem.note : "";
     document.getElementById("vocabAudioBtn").classList.add("hidden");
   } else {
     document.getElementById("vocabModeLabel").textContent = "Этап 3: Собери фразу на испанском";
@@ -780,13 +965,79 @@ function openSection(sec) {
   }
 
   const acc = st.total ? Math.round((st.ok / st.total) * 100) : 100;
-  document.getElementById("vocabRoundInfo").textContent = `Круг: \({st.round}/2 \vert{} Карточка: \){st.idx + 1}/\({pool.length}`; document.getElementById("vocabAccInfo").textContent = `Точность: \){acc}% (цель ≥ 90%)`;
-  document.getElementById("vocabProgressFill").style.width = `\({Math.round((st.idx / pool.length) * 100)}\%`; }  function checkVocab() { if (vocabAnswered) return; const inp = document.getElementById("vocabInput"); if (!inp.value.trim()) return;  const grp = document.getElementById("groupSelect").value; const st = state.vocabStats[activeSection][grp]; const isOk = normalize(inp.value) === normalize(currentVocabItem.es);  vocabAnswered = true; inp.disabled = true; document.getElementById("vocabCheckBtn").classList.add("hidden");  st.total++; adjustStars(activeSection, isOk);  if (isOk) { st.ok++; const starText = state.completedSections[activeSection] ? "" : " (+1 ⭐)"; const fb = document.getElementById("vocabFeedback"); fb.className = "feedback ok"; document.getElementById("vocabFbTitle").textContent = "✅ Отлично!" + starText; document.getElementById("vocabFbDetail").innerHTML = `<b>\){currentVocabItem.es}</b> — \({currentVocabItem.ru}`; speakText(currentVocabItem.es); saveState(); } else { speakText(currentVocabItem.es); document.getElementById("retypeBox").classList.remove("hidden"); document.getElementById("retypeTarget").textContent = currentVocabItem.es; const rInp = document.getElementById("retypeInput"); rInp.value = ""; rInp.focus(); repeatQueue.push({ item: currentVocabItem, countdown: 10 }); saveState(); } }  function confirmRetype() { const rInp = document.getElementById("retypeInput"); if (normalize(rInp.value) !== normalize(currentVocabItem.es)) { alert("Введи правильный вариант точно, как показано выше, чтобы закрепить!"); return; } document.getElementById("retypeBox").classList.add("hidden"); nextVocab(); }  function nextVocab() { const grp = document.getElementById("groupSelect").value; const st = state.vocabStats[activeSection][grp]; const pool = getPoolForCurrentBlock();  st.idx++; if (st.idx >= pool.length) { st.idx = 0; const acc = Math.round((st.ok / (st.total \vert{}\vert{} 1)) * 100); if (st.round >= 2 && acc >= 90 && repeatQueue.length === 0) { state.completedSections[activeSection] = true; saveState(); const nextMap = { b1: "b2", b2: "b3", b3: "b4" }; alert(`🏆 Блок завершён! Пройдено 2 круга с точностью \){acc}%. Открываем следующий раздел!`);
+  document.getElementById("vocabRoundInfo").textContent = "Круг: " + st.round + "/2 | Карточка: " + (st.idx + 1) + "/" + pool.length;
+  document.getElementById("vocabAccInfo").textContent = "Точность: " + acc + "% (цель ≥ 90%)";
+  document.getElementById("vocabProgressFill").style.width = Math.round((st.idx / pool.length) * 100) + "%";
+}
+
+function checkVocab() {
+  if (vocabAnswered) return;
+  const inp = document.getElementById("vocabInput");
+  if (!inp.value.trim()) return;
+
+  const grp = document.getElementById("groupSelect").value;
+  const st = state.vocabStats[activeSection][grp];
+  const isOk = normalize(inp.value) === normalize(currentVocabItem.es);
+
+  vocabAnswered = true;
+  inp.disabled = true;
+  document.getElementById("vocabCheckBtn").classList.add("hidden");
+
+  st.total++;
+  adjustStars(activeSection, isOk);
+
+  if (isOk) {
+    st.ok++;
+    const starText = state.completedSections[activeSection] ? "" : " (+1 ⭐)";
+    const fb = document.getElementById("vocabFeedback");
+    fb.className = "feedback ok";
+    document.getElementById("vocabFbTitle").textContent = "✅ Отлично!" + starText;
+    document.getElementById("vocabFbDetail").innerHTML = "<b>" + currentVocabItem.es + "</b> — " + currentVocabItem.ru;
+    speakText(currentVocabItem.es);
+    saveState();
+  } else {
+    speakText(currentVocabItem.es);
+    document.getElementById("retypeBox").classList.remove("hidden");
+    document.getElementById("retypeTarget").textContent = currentVocabItem.es;
+    const rInp = document.getElementById("retypeInput");
+    rInp.value = "";
+    rInp.focus();
+    repeatQueue.push({ item: currentVocabItem, countdown: 10 });
+    saveState();
+  }
+}
+
+function confirmRetype() {
+  const rInp = document.getElementById("retypeInput");
+  if (normalize(rInp.value) !== normalize(currentVocabItem.es)) {
+    alert("Введи правильный вариант точно, как показано выше, чтобы закрепить!");
+    return;
+  }
+  document.getElementById("retypeBox").classList.add("hidden");
+  nextVocab();
+}
+
+function nextVocab() {
+  const grp = document.getElementById("groupSelect").value;
+  const st = state.vocabStats[activeSection][grp];
+  const pool = getPoolForCurrentBlock();
+  st.idx++;
+
+  if (st.idx >= pool.length) {
+    st.idx = 0;
+    const acc = Math.round((st.ok / (st.total || 1)) * 100);
+    if (st.round >= 2 && acc >= 90 && repeatQueue.length === 0) {
+      state.completedSections[activeSection] = true;
+      saveState();
+      const nextMap = { b1: "b2", b2: "b3", b3: "b4" };
+      alert("🏆 Блок завершён! Пройдено 2 круга с точностью " + acc + "%. Открываем следующий раздел!");
       openSection(nextMap[activeSection]);
       return;
     } else if (st.round < 2) {
       st.round++;
-      alert(`Круг 1 завершён (точность \({acc}\%). Начинаем обязательный 2-й круг!`); } else { alert(`Точность \){acc}% (нужно ≥ 90% и закрыть все повторы). Продолжаем тренировку!`);
+      alert("Круг 1 завершён (точность " + acc + "%). Начинаем обязательный 2-й круг!");
+    } else {
+      alert("Точность " + acc + "% (нужно ≥ 90% и закрыть все повторы). Продолжаем тренировку!");
       st.ok = 0;
       st.total = 0;
     }
